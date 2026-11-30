@@ -145,12 +145,12 @@
         <!-- 1. 의상 실루엣 선택 -->
         <div class="custom-group">
           <div class="custom-title">
-            <span>👘</span>
+            <img src="assets/korean_hanbok.svg" alt="한복" style="width: 18px; height: 18px; vertical-align: middle; display: inline-block;">
             <span>의상 실루엣 스타일 (Style)</span>
           </div>
           <div class="style-toggle-wrap">
             <button class="style-toggle-btn active" data-style="hanbok">
-              <span>👘</span>
+              <img src="assets/korean_hanbok.svg" alt="한복" style="width: 24px; height: 24px; vertical-align: middle; display: inline-block; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3));">
               <span>전통 모던 한복</span>
             </button>
             <button class="style-toggle-btn" data-style="dress">
@@ -206,14 +206,17 @@
           </select>
         </div>
 
-        <!-- 3-1. ★ 레이스 장식 추가 토글 (Lace Trim On/Off) -->
+        <!-- 3-1. ★ 치마 밑단 크로셰 레이스 장식 토글 (Lace Trim On/Off) -->
         <div class="custom-group">
           <div class="custom-title">
             <span>✨</span>
-            <span>실크 레이스 프릴 장식 (Lace Trim)</span>
+            <span>치마 밑단 크로셰 레이스 (Crochet Lace)</span>
           </div>
           <div style="display: flex; align-items: center; justify-content: space-between; background: rgba(0,0,0,0.25); padding: 0.6rem 0.9rem; border-radius: 10px; border: 1px solid var(--gold-border);">
-            <span style="font-size: 0.8rem; color: #f3e5ab; font-weight: 700;">치마 & 소매 레이스 프릴</span>
+            <div>
+              <span style="font-size: 0.8rem; color: #f3e5ab; font-weight: 700; display: block;">치마 밑단 스캘럽 레이스 트림</span>
+              <span style="font-size: 0.7rem; color: #a0aec0;">화이트 손뜨개 감성의 우아한 밑단</span>
+            </div>
             <label class="switch-toggle" style="position: relative; display: inline-block; width: 44px; height: 22px;">
               <input type="checkbox" id="toggle-lace" style="opacity: 0; width: 0; height: 0;">
               <span class="slider round" style="position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #3a4b44; transition: .3s; border-radius: 22px; border: 1px solid var(--gold-border);"></span>

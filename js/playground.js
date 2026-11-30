@@ -92,6 +92,16 @@ class SilkPlayground {
             </div>
             <!-- 공식 실이 마스코트 (assets/silky_mascot.png) -->
             <img src="assets/silky_mascot.png" id="silky-mascot-feed" style="width: 100%; height: 100%; object-fit: contain; transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);">
+            
+            <!-- ★ 뽕잎 먹기 표정 오버레이 (오물오물 입 + 볼 + 뽕잎 파티클) -->
+            <div class="silky-face-overlay" id="silky-feed-face">
+              <div class="silky-mouth" id="silky-chew-mouth">😮</div>
+              <div class="silky-cheeks" id="silky-chew-cheeks">
+                <div class="silky-cheek-dot"></div>
+                <div class="silky-cheek-dot"></div>
+              </div>
+              <div class="silky-leaf-particle" id="silky-leaf-particle" style="top: -10px; left: 50%;">🍃</div>
+            </div>
           </div>
           
           <div style="width: 80%; max-width: 320px; background: #e0d5c5; height: 16px; border-radius: 10px; overflow: hidden; margin: 1rem auto 1.4rem;">
@@ -101,6 +111,13 @@ class SilkPlayground {
           <button class="wheel-btn" id="btn-feed-leaf" style="background: #38a169; font-size: 1rem; padding: 0.8rem 2rem;">
             🍃 뽕잎 냠냠 주기 (<span id="growth-val">0</span>/4)
           </button>
+
+          <!-- 4번 다 먹었을 때 즉시 나타나는 다이렉트 2단계 이동 버튼 -->
+          <div id="next-step-direct-container" style="display: none; margin-top: 1rem;">
+            <button class="wheel-btn" id="btn-goto-step-2" style="background: linear-gradient(135deg, #ff477e, #e02868); font-size: 1.05rem; padding: 0.85rem 2.2rem; box-shadow: 0 6px 20px rgba(255, 71, 126, 0.45); cursor: pointer;">
+              👉 배불러요! 지금 바로 2단계(물레 실뽑기)로 이동하기 🧵
+            </button>
+          </div>
         `;
 
         const dialogList = [
@@ -111,10 +128,14 @@ class SilkPlayground {
         ];
 
         const feedBtn = document.getElementById('btn-feed-leaf');
+        const gotoStep2Btn = document.getElementById('btn-goto-step-2');
+        gotoStep2Btn?.addEventListener('click', () => {
+          this.initInteractiveStep(2);
+        });
 
         feedBtn?.addEventListener('click', () => {
           if (this.feedCount >= 4) {
-            // ★ 전부 다 먹었을 때 버튼 클릭 시 바로 2단계(물레 실뽑기)로 즉시 전환!
+            // ★ 전부 다 먹었을 때 버튼 클릭 시 바로 2단계(물레 실뽑기)로 즉각 전환!
             this.initInteractiveStep(2);
             return;
           }
@@ -130,30 +151,68 @@ class SilkPlayground {
             if (val) val.innerText = this.feedCount;
             if (bar) bar.style.width = `${(this.feedCount / 4) * 100}%`;
 
+            // ★ 4번 다 먹는 즉시! 기다림 없이 바로 다음 단계 버튼 활성화
+            if (this.feedCount === 4) {
+              if (feedBtn) {
+                feedBtn.innerHTML = '✨ 뽕잎 다 먹었어요! 2단계(물레 실뽑기)로 이동하기 →';
+                feedBtn.style.background = 'linear-gradient(135deg, #2e7d32, #43a047)';
+                feedBtn.style.boxShadow = '0 6px 20px rgba(46, 125, 50, 0.45)';
+                feedBtn.style.fontSize = '1.02rem';
+                feedBtn.style.padding = '0.9rem 2.2rem';
+              }
+              const nextContainer = document.getElementById('next-step-direct-container');
+              if (nextContainer) {
+                nextContainer.style.display = 'block';
+              }
+              const desc = box.querySelector('.game-desc');
+              if (desc) {
+                desc.innerHTML = '<b style="color: #ff477e; font-size: 1.05rem;">🎉 실이가 뽕잎 4장을 모두 먹고 배불러해요! 아래 버튼을 누르면 바로 2단계로 이동합니다! 👏</b>';
+              }
+            }
+
             // 뽕잎 먹을 때 생동감 넘치는 반응
             if (mascot) {
               mascot.src = 'assets/silky_mascot.png';
               mascot.style.transform = 'scale(1.25) rotate(6deg)';
 
+              // ★ 오물오물 입 벌리기 + 볼 부풀기 + 뽕잎 파티클 애니메이션 트리거!
+              const chewMouth = document.getElementById('silky-chew-mouth');
+              const chewCheeks = document.getElementById('silky-chew-cheeks');
+              const leafParticle = document.getElementById('silky-leaf-particle');
+
+              // 뽕잎이 입 속으로 떨어지는 파티클
+              if (leafParticle) {
+                leafParticle.classList.remove('falling');
+                void leafParticle.offsetWidth; // reflow 강제
+                leafParticle.classList.add('falling');
+                setTimeout(() => leafParticle.classList.remove('falling'), 650);
+              }
+
+              // 입 벌렸다 오물거리기
+              if (chewMouth) {
+                chewMouth.classList.remove('chewing');
+                void chewMouth.offsetWidth;
+                chewMouth.classList.add('chewing');
+                setTimeout(() => chewMouth.classList.remove('chewing'), 1500);
+              }
+
+              // 볼 부풀어오르기 (오물오물)
+              if (chewCheeks) {
+                chewCheeks.classList.remove('puffed');
+                void chewCheeks.offsetWidth;
+                chewCheeks.classList.add('puffed');
+                setTimeout(() => chewCheeks.classList.remove('puffed'), 1300);
+              }
+
               setTimeout(() => {
                 if (this.feedCount === 4) {
                   mascot.src = 'assets/silky_mascot.png';
                   mascot.style.transform = 'scale(1.1) rotate(0deg)';
-                  box.querySelector('.game-desc').innerHTML = '<b style="color: #ff477e; font-size: 1rem;">🎉 실이가 배불리 뽕잎을 먹고 행복해해요! 아래 버튼을 눌러 2단계로 가보세요! 👏</b>';
-                  
-                  // ★ 4번 다 먹는 순간 버튼을 '2단계로 이동하기'로 즉시 변경!
-                  if (feedBtn) {
-                    feedBtn.innerHTML = '✨ 배불러요! 2단계(전통 물레 실뽑기)로 이동하기 →';
-                    feedBtn.style.background = 'linear-gradient(135deg, #2e7d32, #43a047)';
-                    feedBtn.style.boxShadow = '0 6px 20px rgba(46, 125, 50, 0.45)';
-                    feedBtn.style.fontSize = '1.02rem';
-                    feedBtn.style.padding = '0.9rem 2.2rem';
-                  }
                 } else {
                   mascot.src = 'assets/silky_mascot.png';
                   mascot.style.transform = 'scale(1) rotate(0deg)';
                 }
-              }, 400);
+              }, 300);
             }
           }
         });
@@ -337,7 +396,7 @@ class SilkPlayground {
             <!-- 왼쪽 비단 조각 -->
             <div id="fabric-half-left" style="position: absolute; left: 0; top: 0; width: 50%; height: 100%; ${fabricBgStyle} border-right: 2px dashed #ff477e; transition: transform 0.5s ease, opacity 0.5s ease; z-index: 2;">
               <span style="position: absolute; bottom: 8px; left: 12px; font-size: 0.72rem; font-weight: 800; background: rgba(255,255,255,0.85); padding: 2px 6px; border-radius: 6px; color: #ff477e;">
-                ${hasCustomDyed ? '🎨 내가 염색한 비단' : '👘 진주 비단'}
+                ${hasCustomDyed ? '🎨 내가 염색한 비단' : '🧵 진주 비단'}
               </span>
             </div>
 
@@ -448,9 +507,11 @@ class SilkPlayground {
               🪡
             </div>
 
-            <!-- 완성된 한복 오버레이 배지 -->
+            <!-- 완성된 한복 오버레이 배지 (참조 도면 기반 전통 한복 일러스트) -->
             <div id="sew-finished-hanbok" style="display: none; position: absolute; inset: 0; background: rgba(255, 253, 248, 0.95); flex-direction: column; align-items: center; justify-content: center; z-index: 20; border-radius: 18px; animation: popIn 0.4s ease;">
-              <div style="font-size: 3rem;">👘</div>
+              <div style="width: 82px; height: 82px; margin-bottom: 2px;">
+                <img src="assets/korean_hanbok.svg" alt="전통 한복" style="width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 4px 10px rgba(255, 107, 139, 0.35));">
+              </div>
               <div style="font-weight: 800; color: #2e261f; font-size: 1.05rem; margin-top: 4px;">나만의 고운 비단 한복 완성!</div>
               <div style="font-size: 0.78rem; color: #ff477e; font-weight: 700; margin-top: 2px;">내가 직접 염색하고 잘라 지은 세상에 하나뿐인 작품</div>
             </div>

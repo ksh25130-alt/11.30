@@ -79,7 +79,8 @@ class SilkSimulator {
     this.renderer.setSize(width, height);
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.75;
+    // 과도한 노출(1.75)로 인한 색상 탈색 및 날림 방지: 자연스럽고 정확한 발색을 위한 1.05 표준 노출
+    this.renderer.toneMappingExposure = 1.05;
 
     // Controls
     if (typeof THREE.OrbitControls !== 'undefined') {
@@ -220,23 +221,23 @@ class SilkSimulator {
     pole.position.y = 0.1;
     this.outfitGroup.add(pole);
 
-    // 9번 사진 천연 실크 직물 셰이더 (Fabric Sheen)
+    // 천연 실크 직물 셰이더 (Fabric Sheen) - 부드러운 실크 광택과 정확한 발색 보장
     this.chimaMaterial = new THREE.MeshPhysicalMaterial({
-      color: this.state.chimaColor,
-      roughness: 0.32,
-      metalness: 0.05,
-      clearcoat: 0.55,
-      clearcoatRoughness: 0.25,
+      color: 0xffffff,
+      roughness: 0.52,
+      metalness: 0.02,
+      clearcoat: 0.16,
+      clearcoatRoughness: 0.42,
       ior: 1.48,
       side: THREE.DoubleSide
     });
 
     this.jeogoriMaterial = new THREE.MeshPhysicalMaterial({
-      color: this.state.jeogoriColor,
-      roughness: 0.30,
-      metalness: 0.05,
-      clearcoat: 0.50,
-      clearcoatRoughness: 0.22,
+      color: 0xffffff,
+      roughness: 0.50,
+      metalness: 0.02,
+      clearcoat: 0.15,
+      clearcoatRoughness: 0.42,
       ior: 1.48,
       side: THREE.DoubleSide
     });
@@ -260,37 +261,139 @@ class SilkSimulator {
     this.scene.add(this.outfitGroup);
   }
 
-  // ★ 실크 레이스 프릴 장식 지오메트리 (온/오프 기능)
+  // ★ 스캘럽 크로셰 손뜨개 레이스 텍스처 생성 (lace moon 실물 레퍼런스 반영)
+  createCrochetLaceTexture() {
+    const canvas = document.createElement('canvas');
+    canvas.width = 1024;
+    canvas.height = 256;
+    const ctx = canvas.getContext('2d');
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    const numScallops = 16;
+    const sw = canvas.width / numScallops; // 64px 폭
+
+    // 1) 상단 직조 헤더 테이프 밴드 (y: 6 ~ 42)
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 8, canvas.width, 32);
+
+    // 상단 밴드 스티치 구멍들 (레이스 바느질 땀 투각)
+    ctx.save();
+    ctx.globalCompositeOperation = 'destination-out';
+    for (let x = 4; x < canvas.width; x += 16) {
+      ctx.fillRect(x, 16, 8, 14);
+    }
+    ctx.restore();
+
+    // 2) 중간 아일렛 사다리꼴 오픈워크 망사 (y: 40 ~ 95)
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 42, canvas.width, 4);
+    ctx.fillRect(0, 92, canvas.width, 4);
+
+    // 사다리꼴 격자 스티치 및 마름모 홀
+    for (let i = 0; i < numScallops * 2; i++) {
+      const x = i * (sw / 2);
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.moveTo(x, 44);
+      ctx.lineTo(x, 92);
+      ctx.stroke();
+
+      // 마름모 오픈워크 구멍 투각
+      ctx.save();
+      ctx.globalCompositeOperation = 'destination-out';
+      ctx.beginPath();
+      ctx.arc(x + sw / 4, 67, 7, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // 3) 하단 부채꼴 스캘럽 (y: 92 ~ 240) - 사용자 사진의 둥근 조개 아치 크로셰 레이스
+    for (let i = 0; i < numScallops; i++) {
+      const cx = i * sw + sw / 2;
+      const cy = 92;
+      const r = sw / 2 - 1; // 반경 ~31px
+
+      // 메인 스캘럽 반원 채우기
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI, false);
+      ctx.fill();
+
+      // 스캘럽 내부 정교한 투각 아치 구멍 (크로셰 뜨개 기법)
+      ctx.save();
+      ctx.globalCompositeOperation = 'destination-out';
+
+      // 1단 아치 투각 라인
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r * 0.68, 0.12 * Math.PI, 0.88 * Math.PI, false);
+      ctx.stroke();
+
+      // 2단 방사형 꽃잎 구멍 5개
+      for (let a = 0.2; a <= 0.8; a += 0.15) {
+        const rad = a * Math.PI;
+        const hx = cx + Math.cos(rad) * (r * 0.38);
+        const hy = cy + Math.sin(rad) * (r * 0.38);
+        ctx.beginPath();
+        ctx.arc(hx, hy, 4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // 스캘럽 가장자리 피코(Picot) 방울 돌기 7개 (손뜨개 특유의 올록볼록한 끝단)
+      ctx.fillStyle = '#ffffff';
+      for (let p = 1; p <= 7; p++) {
+        const pr = (p / 8) * Math.PI;
+        const px = cx + Math.cos(pr) * (r + 2.5);
+        const py = cy + Math.sin(pr) * (r + 2.5);
+        ctx.beginPath();
+        ctx.arc(px, py, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.ClampToEdgeWrapping;
+    tex.repeat.set(4, 1); // 16 * 4 = 64개 스캘럽이 치마 둘레에 촘촘하게 배치
+    tex.needsUpdate = true;
+    return tex;
+  }
+
+  // ★ 실크 크로셰 레이스 트림 장식 지오메트리 (치마 밑단 적용 & 온/오프 기능)
   createLaceGeometry() {
     if (this.laceGroup) {
       this.outfitGroup.remove(this.laceGroup);
     }
     this.laceGroup = new THREE.Group();
 
-    const laceMat = new THREE.MeshPhysicalMaterial({
-      color: 0xffffff,
-      roughness: 0.25,
-      metalness: 0.1,
-      transmission: 0.6,
+    const laceTex = this.createCrochetLaceTexture();
+    const laceMat = new THREE.MeshStandardMaterial({
+      map: laceTex,
+      alphaMap: laceTex,
       transparent: true,
-      opacity: 0.88,
-      clearcoat: 0.8,
-      side: THREE.DoubleSide
+      alphaTest: 0.15,
+      roughness: 0.65,
+      metalness: 0.05,
+      side: THREE.DoubleSide,
+      depthWrite: false
     });
 
     if (this.state.outfitStyle === 'hanbok') {
-      // 한복 치마 밑단 러플 레이스
+      // 한복 치마 밑단 크로셰 스캘럽 레이스 트림 (치마 밑단 y = -1.18에 자연스럽게 레이어링)
       const lacePoints = [];
-      lacePoints.push(new THREE.Vector2(1.29, -1.14));
-      lacePoints.push(new THREE.Vector2(1.36, -1.22));
-      lacePoints.push(new THREE.Vector2(1.42, -1.28));
+      lacePoints.push(new THREE.Vector2(1.295, -1.06));
+      lacePoints.push(new THREE.Vector2(1.315, -1.18));
+      lacePoints.push(new THREE.Vector2(1.335, -1.28));
       const laceGeo = new THREE.LatheGeometry(lacePoints, 96);
 
-      // 레이스 주름 웨이브
+      // 레이스 주름 잔물결
       const pos = laceGeo.attributes.position;
       for (let i = 0; i < pos.count; i++) {
         const angle = Math.atan2(pos.getZ(i), pos.getX(i));
-        const ruff = Math.sin(angle * 48) * 0.025;
+        const ruff = Math.sin(angle * 64) * 0.012;
         pos.setY(i, pos.getY(i) + ruff);
       }
       laceGeo.computeVertexNormals();
@@ -298,28 +401,28 @@ class SilkSimulator {
       const laceMesh = new THREE.Mesh(laceGeo, laceMat);
       this.laceGroup.add(laceMesh);
 
-      // 소매 끝동 미니 레이스 트림
-      const leftSleeveLace = new THREE.Mesh(new THREE.TorusGeometry(0.095, 0.015, 12, 32), laceMat);
+      // 소매 끝동 미니 크로셰 레이스 트림
+      const leftSleeveLace = new THREE.Mesh(new THREE.CylinderGeometry(0.096, 0.105, 0.04, 32, 1, true), laceMat);
       leftSleeveLace.position.set(-0.36, 0.58, 0.02);
       leftSleeveLace.rotation.x = Math.PI / 2;
       this.laceGroup.add(leftSleeveLace);
 
-      const rightSleeveLace = new THREE.Mesh(new THREE.TorusGeometry(0.095, 0.015, 12, 32), laceMat);
+      const rightSleeveLace = new THREE.Mesh(new THREE.CylinderGeometry(0.096, 0.105, 0.04, 32, 1, true), laceMat);
       rightSleeveLace.position.set(0.36, 0.58, 0.02);
       rightSleeveLace.rotation.x = Math.PI / 2;
       this.laceGroup.add(rightSleeveLace);
 
     } else {
-      // 서양 드레스 밑단 풍성한 더블 레이스
+      // 서양 드레스 치마 밑단 와이드 스캘럽 레이스 트림
       const lacePoints = [];
-      lacePoints.push(new THREE.Vector2(1.44, -1.14));
-      lacePoints.push(new THREE.Vector2(1.52, -1.22));
-      lacePoints.push(new THREE.Vector2(1.58, -1.30));
+      lacePoints.push(new THREE.Vector2(1.445, -1.06));
+      lacePoints.push(new THREE.Vector2(1.475, -1.18));
+      lacePoints.push(new THREE.Vector2(1.505, -1.28));
       const laceGeo = new THREE.LatheGeometry(lacePoints, 96);
       const pos = laceGeo.attributes.position;
       for (let i = 0; i < pos.count; i++) {
         const angle = Math.atan2(pos.getZ(i), pos.getX(i));
-        const ruff = Math.sin(angle * 56) * 0.035;
+        const ruff = Math.sin(angle * 64) * 0.015;
         pos.setY(i, pos.getY(i) + ruff);
       }
       laceGeo.computeVertexNormals();
@@ -327,8 +430,8 @@ class SilkSimulator {
       const laceMesh = new THREE.Mesh(laceGeo, laceMat);
       this.laceGroup.add(laceMesh);
 
-      // 드레스 가슴 네크라인 레이스
-      const neckLace = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.02, 16, 48), laceMat);
+      // 드레스 가슴 네크라인 레이스 트림
+      const neckLace = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.25, 0.035, 48, 1, true), laceMat);
       neckLace.position.set(0, 1.48, 0.05);
       neckLace.rotation.x = Math.PI / 2.3;
       this.laceGroup.add(neckLace);
@@ -534,26 +637,25 @@ class SilkSimulator {
     this.chimaGeo.attributes.position.needsUpdate = true;
   }
 
-  // ★ 4번 사진 해결: 직조 조직은 은은한 바탕 결로 깔고, 문양은 그 위에 선명하게 수놓는 2중 층위 렌더링!
-  updateCombinedTexture() {
+  // ★ 고른 비단 색상 100% 충실 반영 & 노란색 등 밝은 원단에서도 문양이 선명하게 돋보이는 텍스처 캔버스 생성
+  generateFabricCanvas(baseColorHex, isJeogori = false) {
     const weave = this.state.weaveStyle;
-    const pattern = this.state.patternStyle;
-
-    if (weave === 'smooth' && pattern === 'none') {
-      this.chimaMaterial.map = null;
-      this.chimaMaterial.needsUpdate = true;
-      if (this.jeogoriMaterial) {
-        this.jeogoriMaterial.map = null;
-        this.jeogoriMaterial.needsUpdate = true;
-      }
-      return;
-    }
+    const pattern = isJeogori ? 'none' : this.state.patternStyle;
 
     const canvas = document.createElement('canvas');
     canvas.width = 1024;
     canvas.height = 1024;
     const ctx = canvas.getContext('2d');
-    ctx.clearRect(0, 0, 1024, 1024);
+    
+    // 1) 고른 비단 원색 그대로 100% 채움
+    const colorStr = '#' + baseColorHex.toString(16).padStart(6, '0');
+    ctx.fillStyle = colorStr;
+    ctx.fillRect(0, 0, 1024, 1024);
+
+    const r = (baseColorHex >> 16) & 255;
+    const g = (baseColorHex >> 8) & 255;
+    const b = baseColorHex & 255;
+    const isLightFabric = (0.299 * r + 0.587 * g + 0.114 * b) > 130;
 
     // [1단계: 직조 조직 레이어]
     if (weave === 'oxford') {
@@ -620,36 +722,59 @@ class SilkSimulator {
       }
     }
 
-    // [2단계: 전통 문양 레이어] - 문양이 조직 위에 확실하게 돋보이도록 선명한 황금빛/화이트 대비 & 굵은 선(lineWidth: 6~8, alpha: 1.0)
+    // [2단계: 전통 문양 레이어] - 노란색 등 밝은 원단에서도 100% 또렷하게 돋보이도록 이중 윤곽선(Dual Stroke) 적용!
+    const darkEdgeColor = 'rgba(28, 16, 6, 0.70)'; // 선명한 가독성을 보장하는 깊은 음영 베이스 라인
+    const goldColor = '#ffd700';
+
     if (pattern === 'chokseok') {
-      // 진주 촉석루 처마선 (선명한 황금빛 금박 라인)
-      ctx.strokeStyle = 'rgba(255, 215, 0, 1.0)';
-      ctx.lineWidth = 7;
-      ctx.shadowColor = 'rgba(0, 0, 0, 0.8)';
-      ctx.shadowBlur = 8;
+      // 진주 촉석루 처마선 (노란색 원단에서도 확 띄는 선명한 금박 처마선)
       for (let x = 0; x < 1024; x += 128) {
         for (let y = 0; y < 1024; y += 128) {
+          // 1단계: 짙은 음영 베이스 라인 (두께 8px)
+          ctx.strokeStyle = darkEdgeColor;
+          ctx.lineWidth = 8;
           ctx.beginPath();
           ctx.moveTo(x + 20, y + 90);
           ctx.quadraticCurveTo(x + 64, y + 20, x + 108, y + 90);
           ctx.stroke();
-          // 처마 기둥 및 보강 선
+
+          ctx.beginPath();
+          ctx.moveTo(x + 64, y + 45);
+          ctx.lineTo(x + 64, y + 80);
+          ctx.stroke();
+
+          // 2단계: 찬란한 황금빛 금박 실선 (두께 4.5px)
+          ctx.strokeStyle = goldColor;
+          ctx.lineWidth = 4.5;
+          ctx.beginPath();
+          ctx.moveTo(x + 20, y + 90);
+          ctx.quadraticCurveTo(x + 64, y + 20, x + 108, y + 90);
+          ctx.stroke();
+
           ctx.beginPath();
           ctx.moveTo(x + 64, y + 45);
           ctx.lineTo(x + 64, y + 80);
           ctx.stroke();
         }
       }
-      ctx.shadowBlur = 0;
     } else if (pattern === 'floral') {
-      // 화려한 궁중 꽃자수 (황금빛 꽃잎과 화이트 테두리 고대비)
-      ctx.fillStyle = 'rgba(255, 215, 50, 1.0)';
-      ctx.strokeStyle = 'rgba(255, 255, 255, 1.0)';
-      ctx.lineWidth = 6;
-      ctx.shadowColor = 'rgba(0, 0, 0, 0.7)';
-      ctx.shadowBlur = 8;
+      // 화려한 궁중 꽃자수
       for (let x = 60; x < 1024; x += 180) {
         for (let y = 60; y < 1024; y += 180) {
+          // 외곽 음영 대비선
+          ctx.strokeStyle = darkEdgeColor;
+          ctx.lineWidth = 5.5;
+          for (let p = 0; p < 5; p++) {
+            const rad = (p * Math.PI * 2) / 5;
+            ctx.beginPath();
+            ctx.arc(x + Math.cos(rad) * 22, y + Math.sin(rad) * 22, 12, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+
+          // 꽃잎 채우기 (황금빛 + 백옥 테두리)
+          ctx.fillStyle = '#ffb300';
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 2.5;
           for (let p = 0; p < 5; p++) {
             const rad = (p * Math.PI * 2) / 5;
             ctx.beginPath();
@@ -658,19 +783,26 @@ class SilkSimulator {
           }
           ctx.beginPath(); ctx.arc(x, y, 9, 0, Math.PI * 2);
           ctx.fillStyle = '#ffffff'; ctx.fill();
-          ctx.fillStyle = 'rgba(255, 215, 50, 1.0)';
         }
       }
-      ctx.shadowBlur = 0;
     } else if (pattern === 'plum') {
-      // 진주 매화문 (화이트 꽃잎과 선명한 황금빛 테두리)
-      ctx.fillStyle = 'rgba(255, 255, 255, 1.0)';
-      ctx.strokeStyle = 'rgba(255, 200, 50, 1.0)';
-      ctx.lineWidth = 7;
-      ctx.shadowColor = 'rgba(0, 0, 0, 0.7)';
-      ctx.shadowBlur = 8;
+      // 진주 매화문
       for (let x = 70; x < 1024; x += 160) {
         for (let y = 70; y < 1024; y += 160) {
+          // 외곽 음영 테두리
+          ctx.strokeStyle = darkEdgeColor;
+          ctx.lineWidth = 5.5;
+          for (let p = 0; p < 5; p++) {
+            const rad = (p * Math.PI * 2) / 5;
+            ctx.beginPath();
+            ctx.arc(x + Math.cos(rad) * 16, y + Math.sin(rad) * 16, 12, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+
+          // 백색 꽃잎 & 금빛 수술
+          ctx.fillStyle = '#ffffff';
+          ctx.strokeStyle = '#d4af37';
+          ctx.lineWidth = 2.5;
           for (let p = 0; p < 5; p++) {
             const rad = (p * Math.PI * 2) / 5;
             ctx.beginPath();
@@ -678,17 +810,26 @@ class SilkSimulator {
             ctx.fill(); ctx.stroke();
           }
           ctx.beginPath(); ctx.arc(x, y, 8, 0, Math.PI * 2);
-          ctx.fillStyle = 'rgba(255, 200, 50, 1.0)';
-          ctx.fill();
-          ctx.fillStyle = 'rgba(255, 255, 255, 1.0)';
+          ctx.fillStyle = '#e65100'; ctx.fill();
         }
       }
-      ctx.shadowBlur = 0;
     } else if (pattern === 'river') {
       // 남강 유려한 물결문
-      ctx.strokeStyle = 'rgba(255, 235, 120, 1.0)';
-      ctx.lineWidth = 5;
       for (let y = 40; y < 1024; y += 120) {
+        // 음영 베이스
+        ctx.strokeStyle = darkEdgeColor;
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        for (let x = 0; x <= 1024; x += 40) {
+          const cy = y + Math.sin((x / 1024) * Math.PI * 8) * 24;
+          if (x === 0) ctx.moveTo(x, cy);
+          else ctx.lineTo(x, cy);
+        }
+        ctx.stroke();
+
+        // 금빛 물결선
+        ctx.strokeStyle = '#ffd700';
+        ctx.lineWidth = 3.5;
         ctx.beginPath();
         for (let x = 0; x <= 1024; x += 40) {
           const cy = y + Math.sin((x / 1024) * Math.PI * 8) * 24;
@@ -701,7 +842,7 @@ class SilkSimulator {
 
     // [3단계: ★ 2번째 사진 한국 전통 문양 브러쉬 레이어]
     // 사용자가 마우스 커서로 3D 의상 위를 직접 문지른 스트로크를 고화질 전통 문양 띠로 수놓음!
-    if (this.state.brushStrokes && this.state.brushStrokes.length > 0) {
+    if (!isJeogori && this.state.brushStrokes && this.state.brushStrokes.length > 0) {
       this.state.brushStrokes.forEach(stroke => {
         ctx.save();
         ctx.strokeStyle = stroke.color || '#ffd700';
@@ -789,15 +930,36 @@ class SilkSimulator {
       });
     }
 
-    const tex = new THREE.CanvasTexture(canvas);
-    tex.wrapS = THREE.RepeatWrapping;
-    tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(3, 4);
+    return canvas;
+  }
 
-    this.chimaMaterial.map = tex;
+  // ★ 의상 텍스처 실시간 생성 및 반영 (치마와 저고리 각각의 선택 색상 100% 충실 반영)
+  updateCombinedTexture() {
+    if (!this.chimaMaterial) return;
+
+    // 1) 치마 텍스처 업데이트 (선택된 치마 색상 + 직조 + 문양 + 브러쉬)
+    const chimaCanvas = this.generateFabricCanvas(this.state.chimaColor, false);
+    const chimaTex = new THREE.CanvasTexture(chimaCanvas);
+    chimaTex.wrapS = THREE.RepeatWrapping;
+    chimaTex.wrapT = THREE.RepeatWrapping;
+    chimaTex.repeat.set(3, 4);
+    chimaTex.needsUpdate = true;
+
+    this.chimaMaterial.map = chimaTex;
+    this.chimaMaterial.color.setHex(0xffffff); // 텍스처 자체의 정확한 색상 그대로 렌더링
     this.chimaMaterial.needsUpdate = true;
+
+    // 2) 저고리 텍스처 업데이트 (한복일 경우 선택된 저고리 색상 반영)
     if (this.jeogoriMaterial) {
-      this.jeogoriMaterial.map = tex;
+      const jeogoriCanvas = this.generateFabricCanvas(this.state.jeogoriColor, true);
+      const jeogoriTex = new THREE.CanvasTexture(jeogoriCanvas);
+      jeogoriTex.wrapS = THREE.RepeatWrapping;
+      jeogoriTex.wrapT = THREE.RepeatWrapping;
+      jeogoriTex.repeat.set(2, 2);
+      jeogoriTex.needsUpdate = true;
+
+      this.jeogoriMaterial.map = jeogoriTex;
+      this.jeogoriMaterial.color.setHex(0xffffff);
       this.jeogoriMaterial.needsUpdate = true;
     }
   }
@@ -1002,22 +1164,23 @@ class SilkSimulator {
   }
 
   setupLighting() {
-    this.ambientLight = new THREE.AmbientLight(0xffffff, 0.95);
+    this.ambientLight = new THREE.AmbientLight(0xffffff, 0.65);
     this.scene.add(this.ambientLight);
 
-    this.spotLight = new THREE.SpotLight(0xfff8ee, 3.8, 20, Math.PI / 3.5, 0.35, 1);
+    this.spotLight = new THREE.SpotLight(0xfff8ee, 1.8, 20, Math.PI / 3.5, 0.4, 1);
     this.spotLight.position.set(3.0, 4.5, 3.8);
     this.scene.add(this.spotLight);
 
-    this.fillLight = new THREE.DirectionalLight(0xfff0dd, 1.6);
+    this.fillLight = new THREE.DirectionalLight(0xfff0dd, 0.75);
     this.fillLight.position.set(-2.0, 2.0, 3.5);
     this.scene.add(this.fillLight);
 
-    this.internalLight = new THREE.PointLight(this.state.chimaColor, 2.5, 4.0);
+    // 내부 광원은 과도한 빛 번짐(블리칭)을 막기 위해 은은한 0.1 포인트로 정밀 조율
+    this.internalLight = new THREE.PointLight(this.state.chimaColor, 0.1, 4.0);
     this.internalLight.position.set(0.55, 0.6, 0.2);
     this.scene.add(this.internalLight);
 
-    this.rimLight = new THREE.DirectionalLight(0x70b090, 1.4);
+    this.rimLight = new THREE.DirectionalLight(0x70b090, 0.55);
     this.rimLight.position.set(0.55, 3.0, -3.5);
     this.scene.add(this.rimLight);
   }
@@ -1046,17 +1209,17 @@ class SilkSimulator {
     if (this.state.colorTarget === 'chima' || this.state.outfitStyle === 'dress') {
       this.state.chimaColor = hex;
       this.state.chimaColorName = name;
-      if (this.chimaMaterial) this.chimaMaterial.color.setHex(hex);
       if (this.internalLight) this.internalLight.color.setHex(hex);
       const chimaLabel = document.getElementById('val-color-chima');
       if (chimaLabel) chimaLabel.innerText = name;
     } else {
       this.state.jeogoriColor = hex;
       this.state.jeogoriColorName = name;
-      if (this.jeogoriMaterial) this.jeogoriMaterial.color.setHex(hex);
       const jeogoriLabel = document.getElementById('val-color-jeogori');
       if (jeogoriLabel) jeogoriLabel.innerText = name;
     }
+    // 고른 비단 색상을 캔버스 텍스처에 100% 실시간 반영
+    this.updateCombinedTexture();
   }
 
   setWeaveStyle(weave) {
@@ -1204,18 +1367,20 @@ class SilkSimulator {
     if (enabled) {
       if (btn) {
         btn.classList.add('active');
-        btn.innerHTML = '🖌️ 문양 그리기 켜짐 (의상에 슥슥 문지르세요!)';
+        btn.innerHTML = '🖌️ 문양 그리기 켜짐 (의상에 슥슥 문지르세요! - 클릭 시 회전 모드)';
         btn.style.background = 'linear-gradient(135deg, #d4af37, #9b7810)';
         btn.style.color = '#0d1b17';
+        btn.style.boxShadow = '0 0 15px rgba(212, 175, 55, 0.4)';
       }
       if (this.controls) this.controls.enabled = false; // 회전 멈추고 드로잉에만 집중!
       this.canvas.style.cursor = 'crosshair';
     } else {
       if (btn) {
         btn.classList.remove('active');
-        btn.innerHTML = '🔄 3D 회전 모드 켜짐 (클릭 시 브러쉬 모드)';
+        btn.innerHTML = '🖌️ 전통 문양 브러쉬 켜기 (클릭 시 그리기 모드)';
         btn.style.background = 'rgba(255, 255, 255, 0.08)';
         btn.style.color = '#c0d3cb';
+        btn.style.boxShadow = 'none';
       }
       if (this.controls) this.controls.enabled = true; // 360도 회전 복귀
       this.canvas.style.cursor = 'grab';
@@ -1291,8 +1456,8 @@ class SilkSimulator {
       isDrawing = false;
     });
 
-    // 기본 브러쉬 모드 활성화 상태로 설정
-    this.setBrushMode(true);
+    // 기본 브러쉬 모드는 OFF(회전 모드)로 설정: 쓰고 싶을 때 클릭하여 켬
+    this.setBrushMode(false);
   }
 
   clearBrush() {
@@ -1321,23 +1486,24 @@ class SilkSimulator {
   cycleLighting() {
     if (this.state.lightingMode === 'studio') {
       this.state.lightingMode = 'bright';
-      this.renderer.toneMappingExposure = 2.1;
-      this.ambientLight.intensity = 1.2;
-      this.spotLight.intensity = 4.2;
+      this.renderer.toneMappingExposure = 1.25;
+      this.ambientLight.intensity = 0.85;
+      this.spotLight.intensity = 2.2;
+      this.internalLight.intensity = 0.15;
       document.getElementById('btn-lighting-text').innerText = '조명: 런웨이 하이라이트';
     } else if (this.state.lightingMode === 'bright') {
       this.state.lightingMode = 'night';
-      this.renderer.toneMappingExposure = 1.4;
-      this.ambientLight.intensity = 0.45;
-      this.spotLight.intensity = 2.0;
-      this.internalLight.intensity = 4.5;
+      this.renderer.toneMappingExposure = 0.95;
+      this.ambientLight.intensity = 0.35;
+      this.spotLight.intensity = 1.2;
+      this.internalLight.intensity = 0.8;
       document.getElementById('btn-lighting-text').innerText = '조명: 미디어아트 야간';
     } else {
       this.state.lightingMode = 'studio';
-      this.renderer.toneMappingExposure = 1.75;
-      this.ambientLight.intensity = 0.95;
-      this.spotLight.intensity = 3.8;
-      this.internalLight.intensity = 2.5;
+      this.renderer.toneMappingExposure = 1.05;
+      this.ambientLight.intensity = 0.65;
+      this.spotLight.intensity = 1.8;
+      this.internalLight.intensity = 0.1;
       document.getElementById('btn-lighting-text').innerText = '조명: 박물관 갤러리';
     }
   }
@@ -1356,44 +1522,151 @@ class SilkSimulator {
     if (this.controls) this.controls.target.set(centerX, isMobile ? 0.45 : 0.55, 0);
   }
 
+  // ★ 룩북 캡처 (비율 왜곡 & 색상 손실 없는 1:1 스튜디오 화보 렌더링)
   captureLookbook() {
-    const dataUrl = this.renderer.domElement.toDataURL('image/png');
     const exportCanvas = document.createElement('canvas');
     exportCanvas.width = 900;
     exportCanvas.height = 1200;
     const ctx = exportCanvas.getContext('2d');
 
+    // 1) 고급스러운 진주실크 갤러리 배경 그라디언트
     const bgGrad = ctx.createLinearGradient(0, 0, 0, 1200);
-    bgGrad.addColorStop(0, '#0c1b17');
-    bgGrad.addColorStop(1, '#1b3a31');
+    bgGrad.addColorStop(0, '#091814');
+    bgGrad.addColorStop(0.5, '#0f241e');
+    bgGrad.addColorStop(1, '#071310');
     ctx.fillStyle = bgGrad;
     ctx.fillRect(0, 0, 900, 1200);
 
+    // 은은한 골드 프레임 테두리
+    ctx.strokeStyle = 'rgba(212, 175, 55, 0.45)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(20, 20, 860, 1160);
+
+    // 2) 3D 의상 슬롯 규격 (800 x 850)
+    const slotX = 50;
+    const slotY = 120;
+    const slotW = 800;
+    const slotH = 850;
+
+    // 슬롯 배경 스튜디오 방사형 스포트라이트
+    const spotGrad = ctx.createRadialGradient(slotX + slotW / 2, slotY + slotH / 2, 40, slotX + slotW / 2, slotY + slotH / 2, 420);
+    spotGrad.addColorStop(0, 'rgba(40, 85, 68, 0.45)');
+    spotGrad.addColorStop(1, 'rgba(9, 24, 20, 0)');
+    ctx.fillStyle = spotGrad;
+    ctx.fillRect(slotX, slotY, slotW, slotH);
+
+    let snapDataUrl;
+
+    if (!this.isFallback && this.renderer && this.scene && this.camera) {
+      // ★ 비율 왜곡 방지 핵심: 슬롯 비율(800:850)과 100% 일치하는 고해상도(1600x1700) 전용 렌더!
+      // 사용자 현재 카메라 & 오브젝트 상태 백업
+      const origCamPos = this.camera.position.clone();
+      const origCamAspect = this.camera.aspect;
+      const origCamFov = this.camera.fov;
+      const origTarget = this.controls ? this.controls.target.clone() : new THREE.Vector3();
+      const origOutfitPos = this.outfitGroup ? this.outfitGroup.position.clone() : new THREE.Vector3();
+      const origOutfitRot = this.outfitGroup ? this.outfitGroup.rotation.clone() : new THREE.Euler();
+      const origPedestalPos = this.pedestalGroup ? this.pedestalGroup.position.clone() : new THREE.Vector3();
+      const origGlowPos = this.glowMesh ? this.glowMesh.position.clone() : new THREE.Vector3();
+
+      // 룩북 중앙 정렬 & 우아한 12도 화보 앵글
+      if (this.outfitGroup) {
+        this.outfitGroup.position.set(0, 0, 0);
+        this.outfitGroup.rotation.set(0, -0.20, 0);
+      }
+      if (this.pedestalGroup) {
+        this.pedestalGroup.position.set(0, 0, 0);
+      }
+      if (this.glowMesh) {
+        this.glowMesh.position.set(0, 0.75, -1.8);
+      }
+
+      // 카메라를 룩북 슬롯 비율(800:850)에 맞추고 전신이 온전히 잡히도록 정밀 세팅
+      this.camera.aspect = slotW / slotH;
+      this.camera.position.set(0, 0.48, 3.75);
+      this.camera.updateProjectionMatrix();
+      if (this.controls) this.controls.target.set(0, 0.42, 0);
+
+      // 2x 슈퍼샘플링 렌더 (1600 x 1700)
+      this.renderer.setSize(slotW * 2, slotH * 2, false);
+      this.renderer.render(this.scene, this.camera);
+      snapDataUrl = this.renderer.domElement.toDataURL('image/png');
+
+      // ★ 즉시 사용자의 메인 뷰포트 상태로 100% 원상 복구!
+      const mainW = this.container.clientWidth;
+      const mainH = this.container.clientHeight || (window.innerHeight - 68);
+      this.renderer.setSize(mainW, mainH, false);
+      this.camera.aspect = mainW / mainH;
+      this.camera.fov = origCamFov;
+      this.camera.position.copy(origCamPos);
+      this.camera.updateProjectionMatrix();
+
+      if (this.outfitGroup) {
+        this.outfitGroup.position.copy(origOutfitPos);
+        this.outfitGroup.rotation.copy(origOutfitRot);
+      }
+      if (this.pedestalGroup) {
+        this.pedestalGroup.position.copy(origPedestalPos);
+      }
+      if (this.glowMesh) {
+        this.glowMesh.position.copy(origGlowPos);
+      }
+      if (this.controls) {
+        this.controls.target.copy(origTarget);
+      }
+      this.renderer.render(this.scene, this.camera);
+
+    } else {
+      snapDataUrl = this.canvas.toDataURL('image/png');
+    }
+
     const img = new Image();
     img.onload = () => {
-      ctx.drawImage(img, 50, 120, 800, 850);
+      // 3D 스냅샷을 비율 깨짐 없이 1:1 슬롯에 정확하게 그리기
+      ctx.drawImage(img, slotX, slotY, slotW, slotH);
 
+      // 상단 브랜드 타이틀
       ctx.fillStyle = '#d4af37';
-      ctx.font = 'bold 24px Pretendard, sans-serif';
-      ctx.fillText('JINJU SILK MUSEUM', 60, 70);
+      ctx.font = 'bold 22px Pretendard, sans-serif';
+      ctx.fillText('JINJU SILK MUSEUM', 60, 68);
 
       ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 34px Pretendard, sans-serif';
-      ctx.fillText('실크 아뜰리에 3D 가상 피팅 룩북', 60, 110);
+      ctx.font = 'bold 32px Pretendard, sans-serif';
+      ctx.fillText('실크 아뜰리에 3D 가상 피팅 룩북', 60, 106);
 
-      ctx.fillStyle = 'rgba(19, 43, 36, 0.85)';
-      ctx.fillRect(50, 990, 800, 160);
+      // 하단 스펙 카드 박스
+      ctx.fillStyle = 'rgba(12, 28, 23, 0.92)';
+      ctx.strokeStyle = 'rgba(212, 175, 55, 0.45)';
+      ctx.lineWidth = 1.5;
+      if (ctx.roundRect) {
+        ctx.beginPath();
+        ctx.roundRect(50, 990, 800, 160, [14]);
+        ctx.fill();
+        ctx.stroke();
+      } else {
+        ctx.fillRect(50, 990, 800, 160);
+        ctx.strokeRect(50, 990, 800, 160);
+      }
 
       ctx.fillStyle = '#d4af37';
       ctx.font = 'bold 20px Pretendard, sans-serif';
       const styleName = this.state.outfitStyle === 'hanbok' ? '전통 모던 한복 세트' : '서양 이브닝 드레스';
       const maedeupNames = this.state.attachedMaedeups.map(m => m.name).join(', ') || '전통 나비 고름 매듭';
-      ctx.fillText(`스타일: ${styleName} | 매듭: ${maedeupNames}`, 80, 1035);
-      ctx.fillText(`치마: ${this.state.chimaColorName} | 저고리: ${this.state.jeogoriColorName}`, 80, 1075);
-      
+      ctx.fillText(`스타일: ${styleName} | 매듭: ${maedeupNames}`, 80, 1032);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 18px Pretendard, sans-serif';
+      ctx.fillText(`치마: ${this.state.chimaColorName} | 저고리: ${this.state.jeogoriColorName}`, 80, 1070);
+
       ctx.fillStyle = '#a0aec0';
-      ctx.font = '16px Pretendard, sans-serif';
-      ctx.fillText(`직조: ${document.getElementById('val-fabric').innerText} | 진주실크박물관 디지털 아카이브`, 80, 1115);
+      ctx.font = '15px Pretendard, sans-serif';
+      const fabricName = document.getElementById('val-fabric')?.innerText || '로열 옥스퍼드 조직';
+      const laceStatus = this.state.hasLace ? '치마 밑단 크로셰 레이스 트림 적용' : '클래식 실크 헴라인';
+      ctx.fillText(`직조 조직: ${fabricName} | 레이스: ${laceStatus}`, 80, 1106);
+
+      ctx.fillStyle = '#d4af37';
+      ctx.font = '13px Pretendard, sans-serif';
+      ctx.fillText('🏛️ 진주실크박물관 디지털 아카이브 (Jinju Silk Heritage Platform)', 80, 1134);
 
       const finalUrl = exportCanvas.toDataURL('image/png');
       const modalImg = document.getElementById('lookbook-preview-img');
@@ -1405,7 +1678,7 @@ class SilkSimulator {
 
       document.getElementById('lookbook-modal').style.display = 'flex';
     };
-    img.src = dataUrl;
+    img.src = snapDataUrl;
   }
 
   bindEvents() {

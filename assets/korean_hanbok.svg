@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 115" width="100%" height="100%">
+  <!-- 진주실크박물관 전통 한복 (저고리 + 치마 + 고름) 벡터 그래픽 (참조 도면 원본 비율 반영) -->
+  <defs>
+    <!-- 은은한 실크 광택 그라디언트 -->
+    <linearGradient id="chimaGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fff176"/>
+      <stop offset="50%" stop-color="#ffee58"/>
+      <stop offset="100%" stop-color="#fdd835"/>
+    </linearGradient>
+    <linearGradient id="jeogoriGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffb3ba"/>
+      <stop offset="100%" stop-color="#ff949d"/>
+    </linearGradient>
+    <linearGradient id="goreumGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#d1b3ff"/>
+      <stop offset="100%" stop-color="#9d65ff"/>
+    </linearGradient>
+  </defs>
+
+  <!-- 1. 치마 (Chima) - 풍성한 A라인 항아리 곡선 노란 비단 치마 -->
+  <path d="M 40,32 C 36,54 22,86 14,107 C 38,111 62,111 86,107 C 78,86 64,54 60,32 Z" 
+        fill="url(#chimaGrad)" stroke="#1a202c" stroke-width="2.2" stroke-linejoin="round"/>
+  <!-- 치마 잔주름 음영 라인 -->
+  <path d="M 44,35 Q 40,70 34,107" stroke="rgba(217, 119, 6, 0.35)" stroke-width="1.2" fill="none"/>
+  <path d="M 56,35 Q 60,70 66,107" stroke="rgba(217, 119, 6, 0.35)" stroke-width="1.2" fill="none"/>
+
+  <!-- 2. 치마 말기 (Malgi) - 흰색 가슴 허리띠 -->
+  <path d="M 39,29 L 61,29 L 60,34 L 40,34 Z" fill="#ffffff" stroke="#1a202c" stroke-width="2"/>
+
+  <!-- 3. 저고리 몸판 & 수평 일자 소매 (Jeogori) - 분홍빛 진주 비단 -->
+  <path d="M 5,12 L 38,12 L 38,30 L 62,30 L 62,12 L 95,12 L 95,27 C 77,29 63,30 62,30 L 38,30 C 37,30 23,29 5,27 Z" 
+        fill="url(#jeogoriGrad)" stroke="#1a202c" stroke-width="2.2" stroke-linejoin="round"/>
+  <!-- 소매 절개선 (진솔 & 어깨선) -->
+  <line x1="38" y1="12" x2="38" y2="30" stroke="#1a202c" stroke-width="1.8"/>
+  <line x1="62" y1="12" x2="62" y2="30" stroke="#1a202c" stroke-width="1.8"/>
+
+  <!-- 4. 목선 및 깃, 동정 (Git & Dongjeong) - 백옥색 전통 브이넥 깃 -->
+  <!-- 안쪽 깃 -->
+  <path d="M 44,7 L 51,21 L 46,24 L 38,10 Z" fill="#ffffff" stroke="#1a202c" stroke-width="1.8"/>
+  <!-- 바깥 깃 (오른쪽 위로 교차) -->
+  <path d="M 56,7 L 45,23 L 50,26 L 62,10 Z" fill="#ffffff" stroke="#1a202c" stroke-width="1.8"/>
+  <!-- 목 파임 내부 흰색 동정 -->
+  <polygon points="45,7 50,16 55,7" fill="#f8fafc" stroke="#1a202c" stroke-width="1.4"/>
+
+  <!-- 5. 옷고름 (Otgoreum) - 기품 있는 보라색 고름 매듭 & 늘어뜨린 두 가닥 댕기 -->
+  <!-- 고름 매듭 (리본 고) -->
+  <path d="M 44,22 C 43,20 56,18 58,23 C 59,26 54,29 44,27 Z" 
+        fill="url(#goreumGrad)" stroke="#1a202c" stroke-width="1.8"/>
+  <!-- 길게 늘어뜨린 긴 고름 -->
+  <path d="M 43,25 L 40,56 L 45,56 L 47,26 Z" 
+        fill="url(#goreumGrad)" stroke="#1a202c" stroke-width="1.7"/>
+  <!-- 짧은 고름 -->
+  <path d="M 45,25 L 43,47 L 48,47 L 49,26 Z" 
+        fill="url(#goreumGrad)" stroke="#1a202c" stroke-width="1.7"/>
+</svg>
